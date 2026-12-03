@@ -2,6 +2,8 @@ name: emulator-test
 # Builds the overlay, boots a free Android emulator, installs the overlay and the public CSC KW app,
 # turns the accessibility service on, and captures screens reachable WITHOUT signing in.
 on:
+  push:
+    branches: [csc-english-overlay]
   workflow_dispatch:
     inputs:
       actions:
@@ -24,8 +26,8 @@ jobs:
       - run: gradle :app:assembleDebug --no-daemon
       - name: Get the CSC KW app (public mirror, no login used)
         env:
-          URL: ${{ inputs.csc_apk_url }}
-          ACTIONS: ${{ inputs.actions }}
+          URL: ${{ inputs.csc_apk_url || 'https://d.apkpure.net/b/APK/kw.gov.csc.diwani?version=latest' }}
+          ACTIONS: ${{ inputs.actions || 'launch; wait 15; shot csc_first; wait 5; shot csc_second; ui csc_tree' }}
         run: |
           curl -sSL -A 'Mozilla/5.0' "$URL" -o csc.apk && ls -la csc.apk
           cp app/build/outputs/apk/debug/app-debug.apk overlay.apk
