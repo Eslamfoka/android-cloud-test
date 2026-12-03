@@ -70,3 +70,8 @@ Wrap the service so an AI agent can drive it as a tool.
 ## Run 2 result (API 33 google_apis, emulator 37.3.10)
 - Failed: the emulator process started but never appeared in adb ("device emulator-5554 not found", boot timeout 600 s). No install was attempted, so the ARM-translation question is still open.
 - Run 3: pinned the emulator to build 11237101 (34.x) and added -verbose to see why it dies.
+
+## Run 3 result (API 33, pinned emulator 34.x)
+- Failed the same way: emulator process never appeared in adb. Not the emulator version.
+- Run 1 (API 30 default image) did boot, and failed only at install because the image had no ARM translation.
+- Run 4: API 30 with the google_apis image (Android 11+ Google APIs images ship the ARM translation layer), unpinned emulator.

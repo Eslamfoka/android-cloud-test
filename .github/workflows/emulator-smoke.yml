@@ -54,8 +54,7 @@ jobs:
       - name: Boot, install, launch, capture
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
-          emulator-build: 11237101
+          api-level: 30
           target: google_apis
           arch: x86_64
           profile: Nexus 6
