@@ -61,9 +61,7 @@ jobs:
           script: |
             adb wait-for-device
             adb install -r app.apk
-            PKG="${{ inputs.package || 'com.nourtube.app.nourtube2' }}"
-            echo "package=$PKG"
-            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+            adb shell monkey -p ${{ inputs.package || 'com.nourtube.app.nourtube2' }} -c android.intent.category.LAUNCHER 1
             sleep 25
             mkdir -p smoke
             adb exec-out screencap -p > smoke/home.png

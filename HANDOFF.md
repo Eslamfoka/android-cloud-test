@@ -75,3 +75,6 @@ Wrap the service so an AI agent can drive it as a tool.
 - Failed the same way: emulator process never appeared in adb. Not the emulator version.
 - Run 1 (API 30 default image) did boot, and failed only at install because the image had no ARM translation.
 - Run 4: API 30 with the google_apis image (Android 11+ Google APIs images ship the ARM translation layer), unpinned emulator.
+
+## Run 4 (8fea565), 13:15
+Emulator (API 30 google_apis x86_64) booted in 48 s and the NourTube2 APK INSTALLED successfully (Success). So the ABI problem is gone with API 30 + unpinned emulator; KVM works. The job failed afterwards only because android-emulator-runner runs each script line in its own shell, so the $PKG variable was empty and monkey errored. Fix: inline the package name (run 5).
