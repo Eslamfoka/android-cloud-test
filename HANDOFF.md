@@ -93,3 +93,6 @@ Added `.github/workflows/android-service.yml` (workflow_dispatch + workflow_call
 ## Step 3 (13:46): MCP server done
 `mcp/server.py` (stdlib Python, stdio). Tools: android_run, android_status, android_results, android_run_and_wait. Verified live: android_run started run 47088058263, android_results downloaded the artifact (fixed: the artifact download redirects to another host, the token must not be sent there). Screen is 1440x2560; tap "Get started" at about 720,2212. Known noise: slow emulator sometimes shows "Pixel Launcher isn't responding" over the app; add `wait` before shots. Not tried yet: wiring into an agent's MCP config (config example in mcp/README.md).
 Side project: CSC English View lives on branch csc-english-overlay (repo creation not possible with our tokens).
+
+## Update (16:15): CSC English View moved to its own repo
+The CSC overlay now has its own repository: Eslamfoka/csc-english-overlay (a token was provided for it). This repo (android-cloud-test) keeps only the emulator tooling. The overlay's CI (build-apk + emulator-test, which reuses scripts/run-actions.sh from here) runs there per push. Current overlay version: v0.12 in progress (tile regression fix, section headings, digit-run translation, color/weight sampling from screen pixels, honest AI-model status).
