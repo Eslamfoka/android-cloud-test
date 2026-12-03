@@ -78,3 +78,6 @@ Wrap the service so an AI agent can drive it as a tool.
 
 ## Run 4 (8fea565), 13:15
 Emulator (API 30 google_apis x86_64) booted in 48 s and the NourTube2 APK INSTALLED successfully (Success). So the ABI problem is gone with API 30 + unpinned emulator; KVM works. The job failed afterwards only because android-emulator-runner runs each script line in its own shell, so the $PKG variable was empty and monkey errored. Fix: inline the package name (run 5).
+
+## Run 5 (e9d6fc5), 13:20: GREEN
+Emulator booted, NourTube2 build-1037 arm64 APK installed and launched (MainActivity displayed in 5.2 s, no FATAL EXCEPTION in logcat). The screenshot showed Chrome's first-run page because the app's own startup-website feature (STARTUP_WEBSITE_URL, policy ONCE) opens the owner's site on first launch. Run 6 force-stops Chrome and relaunches the app to capture the real UI. Artifact emulator-smoke has home.png, smoke.mp4, logcat.txt.
