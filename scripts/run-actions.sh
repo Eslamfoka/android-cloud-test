@@ -5,7 +5,7 @@
 set -u
 PKG="$1"; mkdir -p out
 log() { echo "[$(date +%T)] $*" | tee -a out/steps.log; }
-while IFS= read -r line || [ -n "$line" ]; do
+while IFS= read -r line <&3 || [ -n "$line" ]; do
   line="${line%%#*}"; set -- $line; [ $# -eq 0 ] && continue
   cmd="$1"; shift
   log "> $cmd $*"
@@ -24,6 +24,6 @@ while IFS= read -r line || [ -n "$line" ]; do
     shell) adb shell "$@" >> out/shell.log 2>&1 ;;
     *) log "unknown command: $cmd" ;;
   esac
-done < actions.txt
+done 3< actions.txt
 adb logcat -d > out/logcat.txt
 if grep -q "FATAL EXCEPTION" out/logcat.txt; then echo "crash: FATAL EXCEPTION found" | tee -a out/steps.log; grep -A12 "FATAL EXCEPTION" out/logcat.txt | head -40 > out/crash.txt; fi

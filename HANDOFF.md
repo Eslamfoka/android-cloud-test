@@ -87,3 +87,5 @@ home.png shows the NourTube2 welcome screen (Welcome to NourTube, Get started). 
 
 ## Step 2 (approved 13:28): reusable service
 Added `.github/workflows/android-service.yml` (workflow_dispatch + workflow_call) and `scripts/run-actions.sh`. Inputs: apk_url, package, actions (";"-separated: launch, wait N, shot NAME, tap X Y, swipe X1 Y1 X2 Y2, text WORDS, key NAME, back, home, record SECS NAME, ui NAME, shell CMD), api_level, request_id. Output: artifact `android-<request_id>` with PNGs, MP4s, UI XML dumps, logcat, steps.log, crash.txt. The smoke workflow is now dispatch-only. Free: GitHub-hosted runner minutes only. Next: first run (3.x), then MCP wrapper.
+
+- Run demo1: only the first action ran because `adb` swallowed the loop stdin; fixed by reading actions.txt on fd 3 (commit follows).
