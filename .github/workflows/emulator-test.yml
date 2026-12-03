@@ -1,0 +1,53 @@
+name: emulator-test
+# Builds the overlay, boots a free Android emulator, installs the overlay and the public CSC KW app,
+# turns the accessibility service on, and captures screens reachable WITHOUT signing in.
+on:
+  workflow_dispatch:
+    inputs:
+      actions:
+        description: "action script, ';' separated (see scripts/run-actions.sh)"
+        required: false
+        default: "launch; wait 15; shot csc_first; wait 5; shot csc_second; ui csc_tree"
+      csc_apk_url:
+        required: false
+        default: "https://d.apkpure.net/b/APK/kw.gov.csc.diwani?version=latest"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - run: gradle :app:assembleDebug --no-daemon
+      - name: Get the CSC KW app (public mirror, no login used)
+        env:
+          URL: ${{ inputs.csc_apk_url }}
+          ACTIONS: ${{ inputs.actions }}
+        run: |
+          curl -sSL -A 'Mozilla/5.0' "$URL" -o csc.apk && ls -la csc.apk
+          cp app/build/outputs/apk/debug/app-debug.apk overlay.apk
+          printf '%s\n' "$ACTIONS" | tr ';' '\n' > actions.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          script: |
+            adb install -r overlay.apk
+            adb install -r csc.apk
+            adb shell settings put secure enabled_accessibility_services kw.nour.cscen/kw.nour.cscen.OverlayService
+            adb shell settings put secure accessibility_enabled 1
+            adb shell dumpsys accessibility
+            bash scripts/run-actions.sh kw.gov.csc.diwani
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: csc-emulator, path: out/ }

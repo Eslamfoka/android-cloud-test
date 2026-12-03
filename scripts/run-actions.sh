@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Interprets the agent's action script (actions.txt), one command per line. Output goes to out/.
+# Commands: launch | wait N | shot NAME | tap X Y | swipe X1 Y1 X2 Y2 | text WORDS | key NAME
+#           record SECONDS NAME | shell CMD... | back | home | ui NAME (dump the view tree as text)
+set -u
+PKG="$1"; mkdir -p out
+log() { echo "[$(date +%T)] $*" | tee -a out/steps.log; }
+while IFS= read -r line <&3 || [ -n "$line" ]; do
+  line="${line%%#*}"; set -- $line; [ $# -eq 0 ] && continue
+  cmd="$1"; shift
+  log "> $cmd $*"
+  case "$cmd" in
+    launch) adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 ;;
+    wait) sleep "$1" ;;
+    shot) adb exec-out screencap -p > "out/$1.png" ;;
+    tap) adb shell input tap "$1" "$2" ;;
+    swipe) adb shell input swipe "$1" "$2" "$3" "$4" 300 ;;
+    text) adb shell input text "$(echo "$*" | sed 's/ /%s/g')" ;;
+    key) adb shell input keyevent "$1" ;;
+    back) adb shell input keyevent KEYCODE_BACK ;;
+    home) adb shell input keyevent KEYCODE_HOME ;;
+    record) adb shell screenrecord --time-limit "$1" /sdcard/rec.mp4; adb pull /sdcard/rec.mp4 "out/$2.mp4" >/dev/null 2>&1 ;;
+    ui) adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1 ;;
+    shell) adb shell "$@" >> out/shell.log 2>&1 ;;
+    *) log "unknown command: $cmd" ;;
+  esac
+done 3< actions.txt
+adb logcat -d > out/logcat.txt
+if grep -q "FATAL EXCEPTION" out/logcat.txt; then echo "crash: FATAL EXCEPTION found" | tee -a out/steps.log; grep -A12 "FATAL EXCEPTION" out/logcat.txt | head -40 > out/crash.txt; fi
