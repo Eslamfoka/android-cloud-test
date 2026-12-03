@@ -1,0 +1,66 @@
+# HANDOFF — android-cloud-test
+
+**Project:** a free cloud Android that AI agents can use to test APKs.
+**Owner:** Islam (Eslamfoka). **Built by:** Instinct agents.
+**Rule for every agent that works on this:** update this file in the same commit as your work — mark tasks done, add findings, change "next" pointers. If work stops mid-way, the next agent starts from this file.
+
+Status values: ✅ done · 🔨 in progress · ⬜ not started · ⏸ blocked (says by what)
+
+---
+
+## Context an agent needs before starting
+
+- Repo: `github.com/Eslamfoka/android-cloud-test` — **private**. Push with the vault token `github-token-android-cloud-test` (fine-grained PAT, this repo only: Contents RW, Workflows RW, Actions RW). Never ask Islam for his GitHub password; tokens come only through vault links.
+- Test subject: the **NourTube2** app (`github.com/Eslamfoka/NourTube2`, feed repo `Eslamfoka/NourTube2-apk`, public). This project must **never modify NourTube2 or any of Islam's other apps**. The APK under test is downloaded from the feed repo's releases.
+- Constraints: free services only (GitHub-hosted runners). Private repo draws from his 2,000 free Actions minutes/month; one emulator run ≈ 15–20 min.
+- Islam compares results against what Claude's agent built. Report honestly, with artifacts (screenshots, video, logcat) as evidence.
+- Related project (separate): NourTube2 UI fixes continue in their own repo — not part of this handoff.
+
+---
+
+## Phase 1 — CI emulator smoke run
+
+Boot an Android emulator on GitHub Actions, install an APK, launch it, capture evidence.
+
+| # | Task | Status |
+|---|------|--------|
+| 1.1 | Create the private repo `android-cloud-test` | ✅ (Islam, 2026-12-03) |
+| 1.2 | Write `emulator-smoke.yml` workflow + README (KVM, API 29 x86_64, install → launch → 2 screenshots → 15s screenrecord → logcat FATAL check → artifacts; default APK = latest NourTube2 x86_64 from the feed, any public APK via `apk_url` input) | ✅ (staged locally, awaiting token) |
+| 1.3 | Get a GitHub token scoped to this repo (vault link sent to Islam 2026-12-03) | ⏸ waiting on Islam |
+| 1.4 | Push initial commit (workflow, README, this HANDOFF) | ⬜ next after 1.3 |
+| 1.5 | First green run: trigger `workflow_dispatch`, confirm emulator boots and the APK installs/launches | ⬜ |
+| 1.6 | Verify artifacts: 2 screenshots, video, logcat; fix whatever the first run exposes | ⬜ |
+| 1.7 | Report to Islam with artifact links + an honest limits list (what CI can/can't verify) | ⬜ |
+
+**Phase 1 exit:** a workflow run he can open, with screenshots/video of his own app running in the cloud.
+
+## Phase 2 — Reusable service
+
+Make the smoke test callable from anywhere, not just this repo.
+
+| # | Task | Status |
+|---|------|--------|
+| 2.1 | Convert the workflow to `workflow_call` (inputs: apk_url, optional script) so any repo can reuse it | ⬜ |
+| 2.2 | Decide the "service" shape with Islam: (a) reusable workflow called from other repos, or (b) a tiny public site/endpoint that takes an APK URL and returns an artifacts link | ⬜ needs his pick |
+| 2.3 | Implement the chosen shape; keep it free-tier | ⬜ |
+| 2.4 | Smoke-test it from a second repo (not NourTube2 — a throwaway test repo) | ⬜ |
+| 2.5 | Document usage in README (how an agent/person submits an APK, where results land) | ⬜ |
+
+## Phase 3 — MCP / skill wrapper for agents
+
+Wrap the service so an AI agent can drive it as a tool.
+
+| # | Task | Status |
+|---|------|--------|
+| 3.1 | Evaluate candidates: `iksnerd/adb-mcp`, `hsandhu/serve-avd`, `cirkasssian/Droid-Lab-MCP`, `namyunsu/crewdroid` — license, activity, install story, fit | ⬜ |
+| 3.2 | Pick one (report the comparison to Islam first) | ⬜ |
+| 3.3 | Wire it to the Phase 2 service; agent can: submit APK → poll status → fetch screenshots/logcat | ⬜ |
+| 3.4 | End-to-end demo: an agent installs NourTube2's latest APK and returns findings with zero human steps | ⬜ |
+| 3.5 | Write the skill doc so any future agent can use it | ⬜ |
+
+---
+
+## Log (newest first)
+
+- **2026-12-03 12:31** — Repo is private; existing NourTube2 tokens can't see it. Vault token request sent to Islam (entry `github-token-android-cloud-test`). Workflow + README + this handoff staged locally, push blocked on 1.3.
+- **2026-12-03 12:29** — Islam corrected the plan: emulator work lives ONLY in this repo; NourTube2 stays untouched; APK under test comes from the feed repo's releases.
