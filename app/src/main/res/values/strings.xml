@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">CSC English View</string>
+    <string name="service_desc">Shows English labels on top of the Arabic text in the CSC KW app only. It does not read, store or send any personal data.</string>
+</resources>
