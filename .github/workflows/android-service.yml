@@ -31,8 +31,16 @@ jobs:
         env:
           APK_URL: ${{ inputs.apk_url }}
           ACTIONS: ${{ inputs.actions }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sSL "$APK_URL" -o app.apk && ls -la app.apk
+          # Same-repo release assets (api.github.com URLs) need an authenticated octet-stream
+          # fetch; public URLs download anonymously as before.
+          if [[ "$APK_URL" == https://api.github.com/repos/Eslamfoka/android-cloud-test/* ]]; then
+            gh api -H "Accept: application/octet-stream" "$APK_URL" > app.apk
+          else
+            curl -sSL "$APK_URL" -o app.apk
+          fi
+          ls -la app.apk
           printf '%s\n' "$ACTIONS" | tr ';' '\n' > actions.txt
           cat actions.txt
       - name: Enable KVM
