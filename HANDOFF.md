@@ -84,3 +84,6 @@ Emulator booted, NourTube2 build-1037 arm64 APK installed and launched (MainActi
 
 ## Run 6, 13:25: GREEN, real UI captured
 home.png shows the NourTube2 welcome screen (Welcome to NourTube, Get started). No FATAL EXCEPTION. Observed UI issue: "Get started" label is dark blue on red, low contrast (NourTube2 issue, to be handled in NourTube2 UI-ISSUES.md, not here). Step 1 is complete; step 2 waits for the owner approval.
+
+## Step 2 (approved 13:28): reusable service
+Added `.github/workflows/android-service.yml` (workflow_dispatch + workflow_call) and `scripts/run-actions.sh`. Inputs: apk_url, package, actions (";"-separated: launch, wait N, shot NAME, tap X Y, swipe X1 Y1 X2 Y2, text WORDS, key NAME, back, home, record SECS NAME, ui NAME, shell CMD), api_level, request_id. Output: artifact `android-<request_id>` with PNGs, MP4s, UI XML dumps, logcat, steps.log, crash.txt. The smoke workflow is now dispatch-only. Free: GitHub-hosted runner minutes only. Next: first run (3.x), then MCP wrapper.

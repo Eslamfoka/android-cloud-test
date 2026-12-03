@@ -18,8 +18,6 @@ on:
         description: "Public URL of the APK to test (blank = latest NourTube2 x86_64 release)"
         required: false
         type: string
-  push:
-    branches: [main]
 
 permissions:
   contents: read
