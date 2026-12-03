@@ -66,3 +66,7 @@ Wrap the service so an AI agent can drive it as a tool.
 
 - **2026-12-03 12:31** — Repo is private; existing NourTube2 tokens can't see it. Vault token request sent to Islam (entry `github-token-android-cloud-test`). Workflow + README + this handoff staged locally, push blocked on 1.3.
 - **2026-12-03 12:29** — Islam corrected the plan: emulator work lives ONLY in this repo; NourTube2 stays untouched; APK under test comes from the feed repo's releases.
+
+## Run 2 result (API 33 google_apis, emulator 37.3.10)
+- Failed: the emulator process started but never appeared in adb ("device emulator-5554 not found", boot timeout 600 s). No install was attempted, so the ARM-translation question is still open.
+- Run 3: pinned the emulator to build 11237101 (34.x) and added -verbose to see why it dies.
