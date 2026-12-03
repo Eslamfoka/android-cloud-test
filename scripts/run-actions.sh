@@ -21,9 +21,21 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     home) adb shell input keyevent KEYCODE_HOME ;;
     record) adb shell screenrecord --time-limit "$1" /sdcard/rec.mp4; adb pull /sdcard/rec.mp4 "out/$2.mp4" >/dev/null 2>&1 ;;
     ui) adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1 ;;
+    typeuser) adb shell input text "$(printf '%s' "${IPTV_USER:-}" | sed 's/ /%s/g')" ;;
+    typepass) adb shell input text "$(printf '%s' "${IPTV_PASS:-}" | sed 's/ /%s/g')" ;;
     shell) adb shell "$@" >> out/shell.log 2>&1 ;;
     *) log "unknown command: $cmd" ;;
   esac
 done 3< actions.txt
 adb logcat -d > out/logcat.txt
+# scrub secrets from every output file (text and xml), never leave credentials in artifacts
+for sec in "${IPTV_USER:-}" "${IPTV_PASS:-}"; do
+  [ -n "$sec" ] && grep -rlaF -- "$sec" out 2>/dev/null | while read -r f; do python3 - "$f" "$sec" <<'PY'
+import sys
+p,s=sys.argv[1],sys.argv[2].encode()
+d=open(p,'rb').read().replace(s,b'***')
+open(p,'wb').write(d)
+PY
+  done
+done
 if grep -q "FATAL EXCEPTION" out/logcat.txt; then echo "crash: FATAL EXCEPTION found" | tee -a out/steps.log; grep -A12 "FATAL EXCEPTION" out/logcat.txt | head -40 > out/crash.txt; fi
