@@ -26,9 +26,9 @@ Boot an Android emulator on GitHub Actions, install an APK, launch it, capture e
 |---|------|--------|
 | 1.1 | Create the private repo `android-cloud-test` | ✅ (Islam, 2026-12-03) |
 | 1.2 | Write `emulator-smoke.yml` workflow + README (KVM, API 29 x86_64, install → launch → 2 screenshots → 15s screenrecord → logcat FATAL check → artifacts; default APK = latest NourTube2 x86_64 from the feed, any public APK via `apk_url` input) | ✅ (staged locally, awaiting token) |
-| 1.3 | Get a GitHub token scoped to this repo (vault link sent to Islam 2026-12-03) | ⏸ waiting on Islam |
-| 1.4 | Push initial commit (workflow, README, this HANDOFF) | ⬜ next after 1.3 |
-| 1.5 | First green run: trigger `workflow_dispatch`, confirm emulator boots and the APK installs/launches | ⬜ |
+| 1.3 | Get a GitHub token scoped to this repo | ✅ |
+| 1.4 | Push initial commit (workflow, README, this HANDOFF) | ✅ 12:36 |
+| 1.5 | First green run: emulator boots and the APK installs/launches | 🔨 run 1 (API 30 x86_64) failed: INSTALL_FAILED_NO_MATCHING_ABIS (the NourTube2 APK is arm64-only). Run 2: API 33 google_apis x86_64, which has ARM translation. If that fails: needs an x86_64 APK, which means a NourTube2 build change (owner decision) or a slow arm64 emulator |
 | 1.6 | Verify artifacts: 2 screenshots, video, logcat; fix whatever the first run exposes | ⬜ |
 | 1.7 | Report to Islam with artifact links + an honest limits list (what CI can/can't verify) | ⬜ |
 
@@ -61,6 +61,8 @@ Wrap the service so an AI agent can drive it as a tool.
 ---
 
 ## Log (newest first)
+
+- **2026-12-03 12:45** — Run 1 failed at install (arm64-only APK on x86_64 emulator). Switched to API 33 google_apis (ARM translation) and re-running.
 
 - **2026-12-03 12:31** — Repo is private; existing NourTube2 tokens can't see it. Vault token request sent to Islam (entry `github-token-android-cloud-test`). Workflow + README + this handoff staged locally, push blocked on 1.3.
 - **2026-12-03 12:29** — Islam corrected the plan: emulator work lives ONLY in this repo; NourTube2 stays untouched; APK under test comes from the feed repo's releases.
