@@ -89,3 +89,7 @@ home.png shows the NourTube2 welcome screen (Welcome to NourTube, Get started). 
 Added `.github/workflows/android-service.yml` (workflow_dispatch + workflow_call) and `scripts/run-actions.sh`. Inputs: apk_url, package, actions (";"-separated: launch, wait N, shot NAME, tap X Y, swipe X1 Y1 X2 Y2, text WORDS, key NAME, back, home, record SECS NAME, ui NAME, shell CMD), api_level, request_id. Output: artifact `android-<request_id>` with PNGs, MP4s, UI XML dumps, logcat, steps.log, crash.txt. The smoke workflow is now dispatch-only. Free: GitHub-hosted runner minutes only. Next: first run (3.x), then MCP wrapper.
 
 - Run demo1: only the first action ran because `adb` swallowed the loop stdin; fixed by reading actions.txt on fd 3 (commit follows).
+
+## Step 3 (13:46): MCP server done
+`mcp/server.py` (stdlib Python, stdio). Tools: android_run, android_status, android_results, android_run_and_wait. Verified live: android_run started run 47088058263, android_results downloaded the artifact (fixed: the artifact download redirects to another host, the token must not be sent there). Screen is 1440x2560; tap "Get started" at about 720,2212. Known noise: slow emulator sometimes shows "Pixel Launcher isn't responding" over the app; add `wait` before shots. Not tried yet: wiring into an agent's MCP config (config example in mcp/README.md).
+Side project: CSC English View lives on branch csc-english-overlay (repo creation not possible with our tokens).

@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"android_run_and_wait","arguments":{"apk_url":"https://github.com/Eslamfoka/NourTube2-apk/releases/download/build-1039/NourTubeV1-Personal-arm64-v8a.apk","package":"com.nourtube.app.nourtube2","actions":"launch; wait 12; shell am force-stop com.android.chrome; launch; wait 10; shot welcome; tap 720 2212; wait 6; shot after_start","out_dir":"/downloads/mcp1"}}}
