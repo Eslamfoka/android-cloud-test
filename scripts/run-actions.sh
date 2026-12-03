@@ -21,6 +21,18 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     home) adb shell input keyevent KEYCODE_HOME ;;
     record) adb shell screenrecord --time-limit "$1" /sdcard/rec.mp4; adb pull /sdcard/rec.mp4 "out/$2.mp4" >/dev/null 2>&1 ;;
     ui) adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "out/$1.xml" >/dev/null 2>&1 ;;
+    taptext) adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1; adb pull /sdcard/t.xml /tmp/t.xml >/dev/null 2>&1
+      xy=$(python3 - "$*" <<'PY'
+import re,sys
+q=sys.argv[1].lower();s=open('/tmp/t.xml',encoding='utf8').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s):
+    t,d=m.group(1).lower(),m.group(2).lower()
+    if q in t or q in d:
+        a=list(map(int,m.groups()[2:]));print((a[0]+a[2])//2,(a[1]+a[3])//2);break
+PY
+)
+      if [ -n "$xy" ]; then log "  taptext hit"; adb shell input tap $xy; else log "  taptext MISS: $*"; fi ;;
+    rotate) adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1" ;;
     typeuser) adb shell input text "$(printf '%s' "${IPTV_USER:-}" | sed 's/ /%s/g')" ;;
     typepass) adb shell input text "$(printf '%s' "${IPTV_PASS:-}" | sed 's/ /%s/g')" ;;
     shell) adb shell "$@" >> out/shell.log 2>&1 ;;
