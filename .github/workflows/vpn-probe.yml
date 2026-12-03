@@ -25,7 +25,10 @@ jobs:
           chmod +x wgcf
           ./wgcf register --accept-tos >/dev/null && ./wgcf generate >/dev/null
           # keep the runner's own control connection off the tunnel
-          sed -i 's/^AllowedIPs = .*/AllowedIPs = 0.0.0.0\/0/' wgcf-profile.conf
+          IPS=$(getent ahostsv4 nv2egy.com | awk '{print $1"/32"}' | sort -u | paste -sd, -)
+          echo "portal IPs routed via tunnel: $IPS"
+          sed -i "s|^AllowedIPs = .*|AllowedIPs = $IPS|" wgcf-profile.conf
+          sed -i '/^DNS = /d' wgcf-profile.conf
           sudo cp wgcf-profile.conf /etc/wireguard/wgcf.conf
           sudo wg-quick up wgcf
           sleep 3
