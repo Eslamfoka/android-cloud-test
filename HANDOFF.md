@@ -81,3 +81,6 @@ Emulator (API 30 google_apis x86_64) booted in 48 s and the NourTube2 APK INSTAL
 
 ## Run 5 (e9d6fc5), 13:20: GREEN
 Emulator booted, NourTube2 build-1037 arm64 APK installed and launched (MainActivity displayed in 5.2 s, no FATAL EXCEPTION in logcat). The screenshot showed Chrome's first-run page because the app's own startup-website feature (STARTUP_WEBSITE_URL, policy ONCE) opens the owner's site on first launch. Run 6 force-stops Chrome and relaunches the app to capture the real UI. Artifact emulator-smoke has home.png, smoke.mp4, logcat.txt.
+
+## Run 6, 13:25: GREEN, real UI captured
+home.png shows the NourTube2 welcome screen (Welcome to NourTube, Get started). No FATAL EXCEPTION. Observed UI issue: "Get started" label is dark blue on red, low contrast (NourTube2 issue, to be handled in NourTube2 UI-ISSUES.md, not here). Step 1 is complete; step 2 waits for the owner approval.
