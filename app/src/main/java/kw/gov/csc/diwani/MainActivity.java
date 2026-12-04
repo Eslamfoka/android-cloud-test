@@ -1003,8 +1003,8 @@ public class MainActivity extends Activity {
 
     void showModal(String title, ModalFiller filler) {
         closeModal();
-        content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        drawer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        content.setVisibility(View.INVISIBLE); // a11y include-not-important bypasses importance flags
+        drawer.setVisibility(View.INVISIBLE);
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.argb(140, 0, 0, 0));
         overlay.setOnClickListener(v -> closeModal());
@@ -1031,8 +1031,8 @@ public class MainActivity extends Activity {
 
     void closeModal() {
         if (modal != null) { root.removeView(modal); modal = null; }
-        content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        drawer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        content.setVisibility(View.VISIBLE);
+        if (drawerOpen) drawer.setVisibility(View.VISIBLE);
     }
 
     // ---------- generic list page with tabs + empty state (recording f0079 etc.) ----------
