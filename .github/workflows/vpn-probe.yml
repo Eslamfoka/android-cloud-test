@@ -1,0 +1,36 @@
+name: VPN probe
+# Free-network probe: does the IPTV portal (behind Cloudflare) accept the runner when it goes out via Cloudflare WARP?
+# Sends only unauthenticated HEAD/GET requests to the portal root. No credentials.
+on:
+  workflow_dispatch:
+    inputs:
+      vpn:
+        description: "none | warp"
+        default: "warp"
+        type: string
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baseline (no VPN)
+        run: |
+          echo "egress: $(curl -s -m 10 https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(ip|loc|colo|warp)=' | tr '\n' ' ')"
+          curl -s -m 20 -o /dev/null -w "portal status without VPN: %{http_code}\n" -A "okhttp/4.12.0" http://nv2egy.com/
+      - name: Bring up WARP
+        if: ${{ inputs.vpn == 'warp' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq wireguard-tools resolvconf >/dev/null
+          curl -sSL -o wgcf https://github.com/ViRb3/wgcf/releases/download/v2.2.23/wgcf_2.2.23_linux_amd64
+          chmod +x wgcf
+          ./wgcf register --accept-tos >/dev/null && ./wgcf generate >/dev/null
+          # keep the runner's own control connection off the tunnel
+          IPS=$(getent ahostsv4 nv2egy.com | awk '{print $1"/32"}' | sort -u | paste -sd, -)
+          echo "portal IPs routed via tunnel: $IPS"
+          sed -i "s|^AllowedIPs = .*|AllowedIPs = $IPS|" wgcf-profile.conf
+          sed -i '/^DNS = /d' wgcf-profile.conf
+          sudo cp wgcf-profile.conf /etc/wireguard/wgcf.conf
+          sudo wg-quick up wgcf
+          sleep 3
+          echo "egress via WARP: $(curl -s -m 10 https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(ip|loc|colo|warp)=' | tr '\n' ' ')"
+          curl -s -m 20 -o /dev/null -w "portal status via WARP: %{http_code}\n" -A "okhttp/4.12.0" http://nv2egy.com/

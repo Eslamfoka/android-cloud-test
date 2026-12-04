@@ -1,0 +1,70 @@
+name: Android cloud service
+# Step 2: reusable "cloud Android for agents" service. Submit an APK URL and an action script,
+# get screenshots, recordings, UI dumps, logcat and a steps log back as one artifact.
+# Use via workflow_dispatch (API or UI) or as a reusable workflow (workflow_call) from another repo.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url: { description: "Public APK URL", required: true, type: string }
+      package: { description: "Package to launch", required: true, type: string }
+      actions: { description: "Action script, lines separated by ;  e.g. launch; wait 10; shot home; tap 540 900; shot after", required: false, default: "launch; wait 12; shot home", type: string }
+      api_level: { description: "Android API level", required: false, default: "30", type: string }
+      request_id: { description: "Label for this request (artifact name suffix)", required: false, default: "req", type: string }
+  workflow_call:
+    inputs:
+      apk_url: { required: true, type: string }
+      package: { required: true, type: string }
+      actions: { required: false, default: "launch; wait 12; shot home", type: string }
+      api_level: { required: false, default: "30", type: string }
+      request_id: { required: false, default: "req", type: string }
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare inputs
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          ACTIONS: ${{ inputs.actions }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Same-repo release assets (api.github.com URLs) need an authenticated octet-stream
+          # fetch; public URLs download anonymously as before.
+          if [[ "$APK_URL" == https://api.github.com/repos/Eslamfoka/android-cloud-test/* ]]; then
+            gh api -H "Accept: application/octet-stream" "$APK_URL" > app.apk
+          else
+            curl -sSL "$APK_URL" -o app.apk
+          fi
+          ls -la app.apk
+          printf '%s\n' "$ACTIONS" | tr ';' '\n' > actions.txt
+          cat actions.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot, install, run the action script
+        env:
+          IPTV_USER: ${{ secrets.IPTV_USER }}
+          IPTV_PASS: ${{ secrets.IPTV_PASS }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 6
+          script: |
+            adb install -r app.apk
+            bash scripts/run-actions.sh ${{ inputs.package }}
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ inputs.request_id }}
+          path: out/
+          if-no-files-found: warn
