@@ -50,6 +50,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Boot, install, run the action script
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IPTV_USER: ${{ secrets.IPTV_USER }}
           IPTV_PASS: ${{ secrets.IPTV_PASS }}
         uses: reactivecircus/android-emulator-runner@v2
