@@ -40,6 +40,7 @@ PY
     rotate) adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1" ;;
     typeuser) adb shell input text "$(printf '%s' "${IPTV_USER:-}" | sed 's/ /%s/g')" ;;
     typepass) adb shell input text "$(printf '%s' "${IPTV_PASS:-}" | sed 's/ /%s/g')" ;;
+    pullall) mkdir -p out/files; for f in $(adb shell "find /sdcard/Download /sdcard/Movies /sdcard/Music /sdcard/Android/data/com.nourtube.app.nourtube2/files -type f \( -name '*.mp4' -o -name '*.m4a' -o -name '*.mp3' -o -name '*.webm' -o -name '*.mkv' -o -name '*.opus' \) 2>/dev/null" | tr -d '\r'); do adb pull "$f" out/files/ >/dev/null 2>&1; echo "pulled $f" >> out/shell.log; done ;;
     shell) adb shell "$@" >> out/shell.log 2>&1 ;;
     *) log "unknown command: $cmd" ;;
   esac
