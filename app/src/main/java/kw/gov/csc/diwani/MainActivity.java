@@ -818,9 +818,11 @@ public class MainActivity extends Activity {
         f.setPadding(dp(14), 0, dp(14), 0);
         f.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(50)));
         f.setOnClickListener(v -> toast(placeholder));
-        f.addView(iconView("chev", 18, GREY, null));
-        f.addView(hspace(0, 1f));
+        // Real app layout: text at the RIGHT, chevron at the LEFT (was reversed, which made the
+        // overlay anchor on the chevron side and leave the Arabic text uncovered).
         f.addView(vis(placeholder, 14, GREY, Typeface.NORMAL, Gravity.RIGHT));
+        f.addView(hspace(0, 1f));
+        f.addView(iconView("chev", 18, GREY, null));
         return f;
     }
 
