@@ -833,15 +833,15 @@ public class MainActivity extends Activity {
         f.setPadding(dp(14), 0, dp(14), 0);
         f.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(50)));
         TextView shown = vis("إختر التاريخ", 14, GREY, Typeface.NORMAL, Gravity.RIGHT);
-        f.addView(iconView("cal", 22, GREY, null));
-        f.addView(hspace(10, 0));
+        f.addView(shown); // RTL: first child sits at the right, like the real app
+        f.addView(hspace(0, 1f));
         f.addView(iconView("close", 16, GREY, v -> {
             shown.setText("إختر التاريخ");
             shown.setTextColor(GREY);
             f.setContentDescription("إختر التاريخ");
         }));
-        f.addView(hspace(0, 1f));
-        f.addView(shown);
+        f.addView(hspace(10, 0));
+        f.addView(iconView("cal", 22, GREY, null));
         f.setOnClickListener(v -> showDatePicker(shown, f));
         return f;
     }
@@ -1003,6 +1003,8 @@ public class MainActivity extends Activity {
 
     void showModal(String title, ModalFiller filler) {
         closeModal();
+        content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        drawer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.argb(140, 0, 0, 0));
         overlay.setOnClickListener(v -> closeModal());
@@ -1029,6 +1031,8 @@ public class MainActivity extends Activity {
 
     void closeModal() {
         if (modal != null) { root.removeView(modal); modal = null; }
+        content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        drawer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
     // ---------- generic list page with tabs + empty state (recording f0079 etc.) ----------
@@ -1268,11 +1272,11 @@ public class MainActivity extends Activity {
         monthBox.setBackground(rounded(Color.WHITE, 12, true));
         monthBox.setPadding(dp(14), 0, dp(14), 0);
         monthBox.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(50)));
-        monthBox.addView(iconView("cal", 22, GOLD, null));
-        monthBox.addView(hspace(10, 0));
-        monthBox.addView(iconView("close", 16, GREY, v -> toast("مسح")));
-        monthBox.addView(hspace(0, 1f));
         monthBox.addView(vis("ديسمبر 2026", 15, DARK, Typeface.BOLD, Gravity.RIGHT));
+        monthBox.addView(hspace(0, 1f));
+        monthBox.addView(iconView("close", 16, GREY, v -> toast("مسح")));
+        monthBox.addView(hspace(10, 0));
+        monthBox.addView(iconView("cal", 22, GOLD, null));
         monthBox.setOnClickListener(v -> showMonthPicker());
         body.addView(monthBox);
         body.addView(vspace(14));
