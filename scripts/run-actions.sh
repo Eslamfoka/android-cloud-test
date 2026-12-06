@@ -40,6 +40,7 @@ PY
     rotate) adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1" ;;
     typeuser) adb shell input text "$(printf '%s' "${IPTV_USER:-}" | sed 's/ /%s/g')" ;;
     typepass) adb shell input text "$(printf '%s' "${IPTV_PASS:-}" | sed 's/ /%s/g')" ;;
+    typeurl) adb shell input text "$(printf '%s' "${PORTAL_URL:-}" | sed 's/ /%s/g')" ;;
     pullall) mkdir -p out/files; for f in $(adb shell "find /sdcard/Download /sdcard/Movies /sdcard/Music /sdcard/Android/data/com.nourtube.app.nourtube2/files -type f \( -name '*.mp4' -o -name '*.m4a' -o -name '*.mp3' -o -name '*.webm' -o -name '*.mkv' -o -name '*.opus' \) 2>/dev/null" | tr -d '\r'); do adb pull "$f" out/files/ >/dev/null 2>&1; echo "pulled $f" >> out/shell.log; done ;;
     install) mkdir -p /tmp/dl; gh release download "$1" -p "$2" -R Eslamfoka/android-cloud-test -D /tmp/dl --clobber >> out/shell.log 2>&1; adb install -r "/tmp/dl/$2" >> out/shell.log 2>&1 ;;
     shell) adb shell "$@" >> out/shell.log 2>&1 ;;
@@ -48,7 +49,7 @@ PY
 done 3< actions.txt
 adb logcat -d > out/logcat.txt
 # scrub secrets from every output file (text and xml), never leave credentials in artifacts
-for sec in "${IPTV_USER:-}" "${IPTV_PASS:-}"; do
+for sec in "${IPTV_USER:-}" "${IPTV_PASS:-}" "${PORTAL_URL:-}" "${PORTAL_URL#*://}"; do
   [ -n "$sec" ] && grep -rlaF -- "$sec" out 2>/dev/null | while read -r f; do python3 - "$f" "$sec" <<'PY'
 import sys
 p,s=sys.argv[1],sys.argv[2].encode()
