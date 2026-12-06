@@ -37,6 +37,17 @@ for exact in (True,False):
 PY
 )
       if [ -n "$xy" ]; then log "  taptext hit"; adb shell input tap $xy; else log "  taptext MISS: $*"; fi ;;
+    tapfirst) adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1; adb pull /sdcard/t.xml /tmp/t.xml >/dev/null 2>&1
+      xy=$(python3 - "$*" <<'PY'
+import re,sys
+q=sys.argv[1].lower();s=open('/tmp/t.xml',encoding='utf8').read()
+ms=list(re.finditer(r'<node[^>]*?class="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s))
+for m in ms:
+    if q in m.group(1).lower():
+        a=list(map(int,m.groups()[1:]));print((a[0]+a[2])//2,(a[1]+a[3])//2);break
+PY
+)
+      if [ -n "$xy" ]; then log "  tapfirst hit"; adb shell input tap $xy; else log "  tapfirst MISS: $*"; fi ;;
     rotate) adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1" ;;
     typeuser) adb shell input text "$(printf '%s' "${IPTV_USER:-}" | sed 's/ /%s/g')" ;;
     typepass) adb shell input text "$(printf '%s' "${IPTV_PASS:-}" | sed 's/ /%s/g')" ;;
