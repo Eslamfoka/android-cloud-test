@@ -24,7 +24,11 @@ jobs:
           token: ${{ secrets.NOURTUBE2_TOKEN }}
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK packages
+        # The runner ships an SDK + sdkmanager already; install just what the build needs.
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0' 'platform-tools'
       - uses: gradle/actions/setup-gradle@v4
       - name: Assemble
         run: ./gradlew ${{ inputs.task }} --console=plain
