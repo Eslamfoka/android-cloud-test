@@ -10,9 +10,9 @@ Status values: ✅ done · 🔨 in progress · ⬜ not started · ⏸ blocked (s
 
 ## Context an agent needs before starting
 
-- Repo: `github.com/Eslamfoka/android-cloud-test` — **private**. Push with the vault token `github-token-android-cloud-test` (fine-grained PAT, this repo only: Contents RW, Workflows RW, Actions RW). Never ask Islam for his GitHub password; tokens come only through vault links.
+- Repo: `github.com/Eslamfoka/android-cloud-test` — **public** (flipped 2026-12-06 so Actions runs use free public-repo minutes). Push with a repo-scoped fine-grained PAT (Contents RW, Workflows RW, Actions RW) from the agent vault. Never commit tokens; never ask Islam for his GitHub password.
 - Test subject: the **NourTube2** app (`github.com/Eslamfoka/NourTube2`, feed repo `Eslamfoka/NourTube2-apk`, public). This project must **never modify NourTube2 or any of Islam's other apps**. The APK under test is downloaded from the feed repo's releases.
-- Constraints: free services only (GitHub-hosted runners). Private repo draws from his 2,000 free Actions minutes/month; one emulator run ≈ 15–20 min.
+- Constraints: free services only (GitHub-hosted runners). While the repo was private it drew from his 2,000 free Actions minutes/month (one emulator run ≈ 15–20 min); as a public repo, standard-runner minutes are free.
 - Islam compares results against what Claude's agent built. Report honestly, with artifacts (screenshots, video, logcat) as evidence.
 - Related project (separate): NourTube2 UI fixes continue in their own repo — not part of this handoff.
 
@@ -64,7 +64,7 @@ Wrap the service so an AI agent can drive it as a tool.
 
 - **2026-12-03 12:45** — Run 1 failed at install (arm64-only APK on x86_64 emulator). Switched to API 33 google_apis (ARM translation) and re-running.
 
-- **2026-12-03 12:31** — Repo is private; existing NourTube2 tokens can't see it. Vault token request sent to Islam (entry `github-token-android-cloud-test`). Workflow + README + this handoff staged locally, push blocked on 1.3.
+- **2026-12-03 12:31** — Repo was private at the time; the existing NourTube2 tokens could not see it. A repo-scoped token was provided. Workflow + README + this handoff staged locally, push blocked on 1.3.
 - **2026-12-03 12:29** — Islam corrected the plan: emulator work lives ONLY in this repo; NourTube2 stays untouched; APK under test comes from the feed repo's releases.
 
 ## Run 2 result (API 33 google_apis, emulator 37.3.10)

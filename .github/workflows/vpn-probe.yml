@@ -1,6 +1,7 @@
 name: VPN probe
-# Free-network probe: does the IPTV portal (behind Cloudflare) accept the runner when it goes out via Cloudflare WARP?
+# Free-network probe: does the portal (behind Cloudflare) accept the runner when it goes out via Cloudflare WARP?
 # Sends only unauthenticated HEAD/GET requests to the portal root. No credentials.
+# The portal host is read from the PORTAL_HOST repo secret so it stays out of the repo.
 on:
   workflow_dispatch:
     inputs:
@@ -12,11 +13,14 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      PORTAL_HOST: ${{ secrets.PORTAL_HOST }}
     steps:
       - name: Baseline (no VPN)
         run: |
+          if [ -z "$PORTAL_HOST" ]; then echo "PORTAL_HOST secret not set; nothing to probe"; exit 0; fi
           echo "egress: $(curl -s -m 10 https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(ip|loc|colo|warp)=' | tr '\n' ' ')"
-          curl -s -m 20 -o /dev/null -w "portal status without VPN: %{http_code}\n" -A "okhttp/4.12.0" http://nv2egy.com/
+          curl -s -m 20 -o /dev/null -w "portal status without VPN: %{http_code}\n" -A "okhttp/4.12.0" "http://$PORTAL_HOST/"
       - name: Bring up WARP
         if: ${{ inputs.vpn == 'warp' }}
         run: |
@@ -25,7 +29,7 @@ jobs:
           chmod +x wgcf
           ./wgcf register --accept-tos >/dev/null && ./wgcf generate >/dev/null
           # keep the runner's own control connection off the tunnel
-          IPS=$(getent ahostsv4 nv2egy.com | awk '{print $1"/32"}' | sort -u | paste -sd, -)
+          IPS=$(getent ahostsv4 "$PORTAL_HOST" | awk '{print $1"/32"}' | sort -u | paste -sd, -)
           echo "portal IPs routed via tunnel: $IPS"
           sed -i "s|^AllowedIPs = .*|AllowedIPs = $IPS|" wgcf-profile.conf
           sed -i '/^DNS = /d' wgcf-profile.conf
@@ -33,4 +37,4 @@ jobs:
           sudo wg-quick up wgcf
           sleep 3
           echo "egress via WARP: $(curl -s -m 10 https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(ip|loc|colo|warp)=' | tr '\n' ' ')"
-          curl -s -m 20 -o /dev/null -w "portal status via WARP: %{http_code}\n" -A "okhttp/4.12.0" http://nv2egy.com/
+          curl -s -m 20 -o /dev/null -w "portal status via WARP: %{http_code}\n" -A "okhttp/4.12.0" "http://$PORTAL_HOST/"
