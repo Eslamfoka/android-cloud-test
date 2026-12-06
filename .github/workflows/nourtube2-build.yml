@@ -44,4 +44,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-reports-${{ inputs.request_id }}
-          path: app/build/test-results/testPersonalDebugUnitTest/*.xml
+          path: |
+            app/build/test-results/testPersonalDebugUnitTest/*.xml
+            feature-browse/build/test-results/testDebugUnitTest/*.xml
