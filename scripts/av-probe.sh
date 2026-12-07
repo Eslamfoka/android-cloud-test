@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# AV validation round 5: on-device screen+audio recorder app (MediaProjection +
-# AudioPlaybackCapture) validated against tiktok.com playback, plus TikTok LIVE
-# signed-out check. Writes to out/av/ (uploaded with the run artifact).
+# AV validation round 6: recorder app (MediaProjection + AudioPlaybackCapture) vs
+# tiktok.com playback with Chrome first-run properly bypassed; TikTok LIVE check;
+# YouTube live URL via NourTube2's own paste-link player (same-wall question).
 set -u
 OUT=out/av; mkdir -p "$OUT"
 log() { echo "[$(date +%T)] $*" | tee -a "$OUT/probe.log"; }
 PKG=com.nourtube.avrecorder
 
-find_and_tap() { # $1 = case-insensitive substring to tap; echoes hit/miss
+find_and_tap() { # $1 = case-insensitive substring
   adb shell uiautomator dump /sdcard/f.xml >/dev/null 2>&1
   xy=$(adb exec-out cat /sdcard/f.xml 2>/dev/null | python3 -c "
 import re,sys
@@ -21,6 +21,20 @@ for m in ms:
   log "MISS '$1'"; return 1
 }
 
+log "== adb root + chrome first-run bypass =="
+adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
+adb shell "printf 'chrome --no-first-run --disable-fre --disable-features=FirstRunExperience\n' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line" 2>&1 | tee -a "$OUT/probe.log"
+adb shell am force-stop com.android.chrome
+adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "about:blank" >> "$OUT/probe.log" 2>&1
+sleep 6
+find_and_tap "accept & continue" || true
+find_and_tap "no thanks" || true
+adb shell uiautomator dump /sdcard/c2.xml >/dev/null 2>&1
+if adb exec-out cat /sdcard/c2.xml 2>/dev/null | grep -q 'Welcome to Chrome'; then
+  log "chrome welcome still up, coordinate-tapping Accept"
+  adb shell input tap 668 2273; sleep 3
+fi
+
 log "== grant mic permission, launch recorder, consent =="
 adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>&1 | tee -a "$OUT/probe.log"
 adb shell am start -n $PKG/.MainActivity >> "$OUT/probe.log" 2>&1
@@ -33,13 +47,15 @@ adb shell cat /data/data/$PKG/files/status.txt 2>&1 | tee -a "$OUT/probe.log"
 log "== tiktok signed-out playback =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://www.tiktok.com/foryou" >> "$OUT/probe.log" 2>&1
 sleep 16
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_tiktok_pre.xml" >/dev/null 2>&1
 find_and_tap "not now" || true
 for i in 1 2 3 4 5 6; do adb shell input keyevent KEYCODE_VOLUME_UP; done
 adb exec-out screencap -p > "$OUT/tiktok_pre.png"
 adb shell input tap 720 1200
-sleep 4
+sleep 5
 adb exec-out screencap -p > "$OUT/tiktok_post.png"
-adb shell dumpsys audio | grep -iE 'stream music|muted|current' | head -8 | tee -a "$OUT/probe.log"
+adb shell dumpsys media_session 2>/dev/null | head -15 | tee -a "$OUT/probe.log"
+adb shell dumpsys audio | grep -iE 'muted|current' | head -6 | tee -a "$OUT/probe.log"
 
 log "== recording 75s of tiktok =="
 sleep 75
@@ -50,6 +66,22 @@ sleep 14
 adb exec-out screencap -p > "$OUT/tiktok_live.png"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_tiktok_live.xml" >/dev/null 2>&1
 
+log "== youtube live URL via NourTube2 paste-link player =="
+adb shell am start -n com.nourtube.app.nourtube2/com.nourtube.app.MainActivity --ez com.nourtube.app.update.SKIP_GATE true >> "$OUT/probe.log" 2>&1
+sleep 6
+adb shell input tap 894 2255   # Videos tab
+sleep 4
+adb shell input tap 428 2118   # Paste link
+sleep 3
+adb shell input text "https://www.youtube.com/watch?v=jfKfPfyJRdk"
+sleep 1
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+adb shell input tap 1344 770   # Go
+sleep 15
+adb exec-out screencap -p > "$OUT/ytlive_nourtube.png"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_ytlive_nourtube.xml" >/dev/null 2>&1
+
 log "== stop recorder, pull files =="
 adb shell am startservice -n $PKG/.RecService -a $PKG.STOP >> "$OUT/probe.log" 2>&1
 sleep 4
@@ -58,7 +90,6 @@ adb pull /data/data/$PKG/files/status.txt "$OUT/status.txt" >/dev/null 2>&1
 adb pull /data/data/$PKG/files/rec.mp4 "$OUT/rec.mp4" >/dev/null 2>&1
 adb pull /data/data/$PKG/files/audio.pcm "$OUT/audio.pcm" >/dev/null 2>&1
 cat "$OUT/status.txt" 2>/dev/null | tee -a "$OUT/probe.log"
-ls -la "$OUT" | tee -a "$OUT/probe.log"
 
 log "== audio decode + stats (proof of non-silence) =="
 if [ -s "$OUT/audio.pcm" ]; then
@@ -72,7 +103,7 @@ fi
 log "== mux + sample clip =="
 if [ -s "$OUT/rec.mp4" ] && [ -s "$OUT/audio.wav" ]; then
   ffmpeg -y -i "$OUT/rec.mp4" -i "$OUT/audio.wav" -c:v copy -c:a aac -shortest "$OUT/mux.mp4" >> "$OUT/ffmpeg.log" 2>&1 && log "mux ok" || log "mux FAILED"
-  ffmpeg -y -ss 00:00:30 -t 25 -i "$OUT/mux.mp4" -c:v libx264 -b:v 1500k -c:a aac -b:a 96k "$OUT/sample.mp4" >> "$OUT/ffmpeg.log" 2>&1 && log "sample ok" || log "sample FAILED"
+  ffmpeg -y -ss 00:00:35 -t 25 -i "$OUT/mux.mp4" -c:v libx264 -b:v 1500k -c:a aac -b:a 96k "$OUT/sample.mp4" >> "$OUT/ffmpeg.log" 2>&1 && log "sample ok" || log "sample FAILED"
   ffprobe -v error -show_entries format=duration,size "$OUT/mux.mp4" 2>&1 | tee -a "$OUT/probe.log"
 fi
 ls -la "$OUT" | tee -a "$OUT/probe.log"
