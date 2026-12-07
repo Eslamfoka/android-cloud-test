@@ -88,9 +88,7 @@ jobs:
           emulator-options: ${{ inputs.emulator_options }}
           script: |
             adb install -r app.apk
-            if [ "${{ inputs.av_probe }}" = "true" ]; then
-              adb install -r avrecorder/app/build/outputs/apk/debug/app-debug.apk
-            fi
+            if [ "${{ inputs.av_probe }}" = "true" ]; then adb install -r avrecorder/app/build/outputs/apk/debug/app-debug.apk; fi
             bash scripts/run-actions.sh ${{ inputs.package }}
             if [ "${{ inputs.av_probe }}" = "true" ]; then bash scripts/av-probe.sh; fi
       - name: Upload results
