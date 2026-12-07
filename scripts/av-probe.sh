@@ -18,8 +18,28 @@ MON=emuaudio.monitor
 pactl list short sources | grep -q "$MON" || MON=$(pactl list short sources | awk 'NR==1{print $2}')
 log "recording from source: $MON"
 
-log "== start ffmpeg audio capture (100s) =="
-ffmpeg -y -f pulse -i "$MON" -t 100 "$OUT/audio.wav" > "$OUT/ffmpeg-audio.log" 2>&1 &
+chrome_accept() {
+  for label in "Accept & continue" "Use without an account" "No thanks"; do
+    adb shell uiautomator dump /sdcard/c.xml >/dev/null 2>&1
+    xy=$(adb shell cat /sdcard/c.xml | python3 -c "
+import re,sys
+q='''$label'''.lower();s=sys.stdin.read()
+ms=list(re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\"',s))
+for m in ms:
+    if m.group(1).lower()==q:
+        a=list(map(int,m.groups()[1:]));print((a[0]+a[2])//2,(a[1]+a[3])//2);break
+")
+    if [ -n "$xy" ]; then log "chrome setup: tapped '$label' at $xy"; adb shell input tap $xy; sleep 3; fi
+  done
+}
+
+log "== chrome first-run acceptance =="
+adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "about:blank" >> "$OUT/probe.log" 2>&1
+sleep 6
+chrome_accept
+
+log "== start ffmpeg audio capture (110s) =="
+ffmpeg -y -f pulse -i "$MON" -t 110 "$OUT/audio.wav" > "$OUT/ffmpeg-audio.log" 2>&1 &
 FFPID=$!
 
 log "== start screenrecord (90s cap; screenrecord hard limit is 180s) =="
@@ -29,14 +49,20 @@ sleep 3
 
 log "== play sample mp4 (with audio) in Chrome =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" >> "$OUT/probe.log" 2>&1
-sleep 15
-adb shell input tap 720 1100   # in case the HTML5 player needs a play tap
-sleep 15
+sleep 12
+adb shell input tap 720 1100   # play tap on the HTML5 player
+sleep 8
+adb shell input tap 720 1100
+sleep 8
+log "== sink-inputs while playing (is emulator audio routed to PA?) =="
+pactl list short sink-inputs | tee "$OUT/sink-inputs.txt" | tee -a "$OUT/probe.log"
+adb shell dumpsys audio | grep -iA2 'stream music' | head -6 | tee -a "$OUT/probe.log"
+sleep 5
 adb exec-out screencap -p > "$OUT/midplay.png"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_midplay.xml" >/dev/null 2>&1
 log "mid-play screenshot taken"
 
-sleep 25
+sleep 20
 log "== tiktok signed-out test =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://www.tiktok.com/foryou" >> "$OUT/probe.log" 2>&1
 sleep 14
@@ -54,7 +80,7 @@ ffmpeg -i "$OUT/audio.wav" -af astats=metadata=0 -f null - 2> "$OUT/astats.log"
 grep -E 'RMS level|Peak level|Flat factor' "$OUT/astats.log" | head -6 | tee -a "$OUT/probe.log"
 
 log "== screen video info =="
-ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height "$OUT/screen.mp4" > "$OUT/ffprobe-screen.txt" 2>&1
+ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height "$OUT/screen.mp4" > "$OUT/ffprobe-screen.txt" 2>&1 || ffprobe -v error "$OUT/screen.mp4" > "$OUT/ffprobe-screen.txt" 2>&1
 cat "$OUT/ffprobe-screen.txt" | tee -a "$OUT/probe.log"
 
 log "== mux screen+audio =="
