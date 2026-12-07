@@ -1,7 +1,7 @@
 #!/bin/bash
 # Private live capture test: media stays on the ephemeral runner; only logs, frames, stats and transcript text leave.
 set -u
-OUT="${OUT_DIR:-av-results}"
+OUT="${OUT_DIR:-out/av}"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 CAP=/tmp/livecap
