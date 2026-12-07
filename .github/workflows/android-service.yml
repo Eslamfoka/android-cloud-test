@@ -10,6 +10,8 @@ on:
       actions: { description: "Action script, lines separated by ;  e.g. launch; wait 10; shot home; tap 540 900; shot after", required: false, default: "launch; wait 12; shot home", type: string }
       api_level: { description: "Android API level", required: false, default: "30", type: string }
       request_id: { description: "Label for this request (artifact name suffix)", required: false, default: "req", type: string }
+      emulator_options: { description: "Emulator options override (must be the full option set)", required: false, default: "-no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", type: string }
+      av_probe: { description: "Run the AV feasibility probe (scripts/av-probe.sh)", required: false, default: "false", type: string }
   workflow_call:
     inputs:
       apk_url: { required: true, type: string }
@@ -17,6 +19,8 @@ on:
       actions: { required: false, default: "launch; wait 12; shot home", type: string }
       api_level: { required: false, default: "30", type: string }
       request_id: { required: false, default: "req", type: string }
+      emulator_options: { required: false, default: "-no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", type: string }
+      av_probe: { required: false, default: "false", type: string }
 
 permissions:
   contents: read
@@ -48,21 +52,33 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Set up host audio (PulseAudio null sink)
+        if: inputs.av_probe == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio pulseaudio-utils
+          pulseaudio --check || pulseaudio --start --exit-idle-time=-1 || pulseaudio -D
+          sleep 2
+          pactl load-module module-null-sink sink_name=emuaudio sink_properties=device.description=emu || true
+          pactl set-default-sink emuaudio || true
+          pactl info | head -6
       - name: Boot, install, run the action script
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IPTV_USER: ${{ secrets.IPTV_USER }}
           IPTV_PASS: ${{ secrets.IPTV_PASS }}
           PORTAL_URL: ${{ secrets.PORTAL_URL }}
+          QEMU_AUDIO_DRV: pa
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ inputs.api_level }}
           target: google_apis
           arch: x86_64
           profile: Nexus 6
+          emulator-options: ${{ inputs.emulator_options }}
           script: |
             adb install -r app.apk
             bash scripts/run-actions.sh ${{ inputs.package }}
+            if [ "${{ inputs.av_probe }}" = "true" ]; then bash scripts/av-probe.sh; fi
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4

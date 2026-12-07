@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# AV feasibility probe: can this emulator route produce usable screen+audio recordings,
+# and can streaming pages play signed-out from this egress?
+# Writes everything to out/av/ (uploaded with the run artifact).
+set -u
+OUT=out/av; mkdir -p "$OUT"
+log() { echo "[$(date +%T)] $*" | tee -a "$OUT/probe.log"; }
+
+log "== host audio state =="
+(pactl info; echo ---; pactl list short sinks; echo ---; pactl list short sources) > "$OUT/pactl.txt" 2>&1
+head -12 "$OUT/pactl.txt" | tee -a "$OUT/probe.log"
+
+log "== device audio state =="
+adb shell dumpsys audio > "$OUT/dumpsys-audio.txt" 2>&1
+grep -m4 -i 'stream\|device' "$OUT/dumpsys-audio.txt" | tee -a "$OUT/probe.log"
+
+MON=emuaudio.monitor
+pactl list short sources | grep -q "$MON" || MON=$(pactl list short sources | awk 'NR==1{print $2}')
+log "recording from source: $MON"
+
+log "== start ffmpeg audio capture (100s) =="
+ffmpeg -y -f pulse -i "$MON" -t 100 "$OUT/audio.wav" > "$OUT/ffmpeg-audio.log" 2>&1 &
+FFPID=$!
+
+log "== start screenrecord (90s cap; screenrecord hard limit is 180s) =="
+adb shell screenrecord --time-limit 90 /sdcard/av.mp4 &
+SRPID=$!
+sleep 3
+
+log "== play sample mp4 (with audio) in Chrome =="
+adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" >> "$OUT/probe.log" 2>&1
+sleep 15
+adb shell input tap 720 1100   # in case the HTML5 player needs a play tap
+sleep 15
+adb exec-out screencap -p > "$OUT/midplay.png"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_midplay.xml" >/dev/null 2>&1
+log "mid-play screenshot taken"
+
+sleep 25
+log "== tiktok signed-out test =="
+adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://www.tiktok.com/foryou" >> "$OUT/probe.log" 2>&1
+sleep 14
+adb exec-out screencap -p > "$OUT/tiktok.png"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_tiktok.xml" >/dev/null 2>&1
+log "tiktok screenshot taken"
+
+wait $FFPID 2>/dev/null
+wait $SRPID 2>/dev/null
+sleep 2
+adb pull /sdcard/av.mp4 "$OUT/screen.mp4" >/dev/null 2>&1
+
+log "== audio stats (is it silence?) =="
+ffmpeg -i "$OUT/audio.wav" -af astats=metadata=0 -f null - 2> "$OUT/astats.log"
+grep -E 'RMS level|Peak level|Flat factor' "$OUT/astats.log" | head -6 | tee -a "$OUT/probe.log"
+
+log "== screen video info =="
+ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height "$OUT/screen.mp4" > "$OUT/ffprobe-screen.txt" 2>&1
+cat "$OUT/ffprobe-screen.txt" | tee -a "$OUT/probe.log"
+
+log "== mux screen+audio =="
+ffmpeg -y -i "$OUT/screen.mp4" -i "$OUT/audio.wav" -c:v copy -c:a aac -shortest "$OUT/mux.mp4" >> "$OUT/ffmpeg-audio.log" 2>&1 \
+  && log "mux ok" || log "mux FAILED"
+
+ls -la "$OUT" | tee -a "$OUT/probe.log"
