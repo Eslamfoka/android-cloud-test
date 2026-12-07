@@ -12,6 +12,7 @@ on:
       request_id: { description: "Label for this request (artifact name suffix)", required: false, default: "req", type: string }
       emulator_options: { description: "Emulator options override (must be the full option set)", required: false, default: "-no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", type: string }
       av_probe: { description: "Run the AV feasibility probe (scripts/av-probe.sh)", required: false, default: "false", type: string }
+      live_url: { description: "TikTok live URL to test (scripts/av-live-test.sh)", required: false, default: "", type: string }
   workflow_call:
     inputs:
       apk_url: { required: true, type: string }
@@ -21,6 +22,7 @@ on:
       request_id: { required: false, default: "req", type: string }
       emulator_options: { required: false, default: "-no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", type: string }
       av_probe: { required: false, default: "false", type: string }
+      live_url: { required: false, default: "", type: string }
 
 permissions:
   contents: read
@@ -90,8 +92,10 @@ jobs:
             adb install -r app.apk
             if [ "${{ inputs.av_probe }}" = "true" ]; then adb install -r avrecorder/app/build/outputs/apk/debug/app-debug.apk; fi
             if [ "${{ inputs.av_probe }}" = "true" ]; then adb install -r avrecorder/toneplayer/build/outputs/apk/debug/toneplayer-debug.apk; fi
+            if [ "${{ inputs.av_probe }}" = "true" ]; then adb install -r avrecorder/liveplayer/build/outputs/apk/debug/liveplayer-debug.apk; fi
             bash scripts/run-actions.sh ${{ inputs.package }}
             if [ "${{ inputs.av_probe }}" = "true" ]; then bash scripts/av-probe.sh; fi
+            if [ -n "${{ inputs.live_url }}" ]; then LIVE_URL="${{ inputs.live_url }}" bash scripts/av-live-test.sh; fi
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
