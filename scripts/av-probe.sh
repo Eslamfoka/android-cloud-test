@@ -18,12 +18,17 @@ MON=emuaudio.monitor
 pactl list short sources | grep -q "$MON" || MON=$(pactl list short sources | awk 'NR==1{print $2}')
 log "recording from source: $MON"
 
+log "== adb root + chrome first-run bypass via command-line file =="
+adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
+adb shell "printf 'chrome --no-first-run --disable-fre --disable-features=FirstRunExperience\n' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line" 2>&1 | tee -a "$OUT/probe.log"
+adb shell am force-stop com.android.chrome
+
 chrome_accept() {
   for label in "Accept & continue" "Use without an account" "No thanks"; do
     adb shell uiautomator dump /sdcard/c.xml >/dev/null 2>&1
-    xy=$(adb shell cat /sdcard/c.xml | python3 -c "
+    xy=$(adb exec-out cat /sdcard/c.xml 2>/dev/null | python3 -c "
 import re,sys
-q='''$label'''.lower();s=sys.stdin.read()
+q='''$label'''.lower();s=sys.stdin.read().replace('&amp;','&')
 ms=list(re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\"',s))
 for m in ms:
     if m.group(1).lower()==q:
@@ -37,6 +42,12 @@ log "== chrome first-run acceptance =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "about:blank" >> "$OUT/probe.log" 2>&1
 sleep 6
 chrome_accept
+# last-resort coordinate tap for the Accept button (668,2273 on Nexus 6 1440x2560)
+adb shell uiautomator dump /sdcard/c2.xml >/dev/null 2>&1
+if adb exec-out cat /sdcard/c2.xml 2>/dev/null | grep -q 'Welcome to Chrome'; then
+  log "chrome setup: welcome still up, coordinate-tapping Accept"
+  adb shell input tap 668 2273; sleep 3
+fi
 
 log "== start ffmpeg audio capture (110s) =="
 ffmpeg -y -f pulse -i "$MON" -t 110 "$OUT/audio.wav" > "$OUT/ffmpeg-audio.log" 2>&1 &
