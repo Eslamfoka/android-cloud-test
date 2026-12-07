@@ -67,6 +67,9 @@ jobs:
           SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager; [ -x "$SDKM" ] || SDKM=$ANDROID_HOME/tools/bin/sdkmanager
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1
+          JAVA17=$(ls -d /usr/lib/jvm/*-17-* 2>/dev/null | head -1)
+          if [ -n "$JAVA17" ]; then export JAVA_HOME=$JAVA17; export PATH=$JAVA_HOME/bin:$PATH; fi
+          java -version 2>&1 | head -2
           cd avrecorder && ./gradlew --no-daemon assembleDebug
           ls -la app/build/outputs/apk/debug/
       - name: Boot, install, run the action script
