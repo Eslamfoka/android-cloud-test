@@ -61,6 +61,14 @@ jobs:
           pactl load-module module-null-sink sink_name=emuaudio sink_properties=device.description=emu || true
           pactl set-default-sink emuaudio || true
           pactl info | head -6
+      - name: Build recorder APK
+        if: inputs.av_probe == 'true'
+        run: |
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager; [ -x "$SDKM" ] || SDKM=$ANDROID_HOME/tools/bin/sdkmanager
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1
+          cd avrecorder && ./gradlew --no-daemon assembleDebug
+          ls -la app/build/outputs/apk/debug/
       - name: Boot, install, run the action script
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -77,6 +85,9 @@ jobs:
           emulator-options: ${{ inputs.emulator_options }}
           script: |
             adb install -r app.apk
+            if [ "${{ inputs.av_probe }}" = "true" ]; then
+              adb install -r avrecorder/app/build/outputs/apk/debug/app-debug.apk
+            fi
             bash scripts/run-actions.sh ${{ inputs.package }}
             if [ "${{ inputs.av_probe }}" = "true" ]; then bash scripts/av-probe.sh; fi
       - name: Upload results
