@@ -44,6 +44,20 @@ sleep 3
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell cat /data/data/$PKG/files/status.txt 2>&1 | tee -a "$OUT/probe.log"
 
+log "== controlled tone playback via host HTTP (10.0.2.2) =="
+mkdir -p /tmp/tone
+ffmpeg -y -f lavfi -i "sine=frequency=440:duration=120" -f lavfi -i "sine=frequency=880:duration=120" -filter_complex "[0:a][1:a]amix=inputs=2[a]" -map "[a]" -b:a 128k /tmp/tone/tone.mp3 >> "$OUT/ffmpeg.log" 2>&1
+( cd /tmp/tone && python3 -m http.server 8765 >/dev/null 2>&1 & ) 
+sleep 2
+adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "http://10.0.2.2:8765/tone.mp3" >> "$OUT/probe.log" 2>&1
+sleep 10
+for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent KEYCODE_VOLUME_UP; done
+adb shell input tap 720 1200   # tap-to-play gesture
+sleep 20
+adb exec-out screencap -p > "$OUT/tone_play.png"
+adb shell dumpsys media.player 2>/dev/null | grep -iE 'state|player' | head -8 | tee -a "$OUT/probe.log"
+adb shell dumpsys audio | grep -iE 'muted|current|playback' | head -8 | tee -a "$OUT/probe.log"
+
 log "== tiktok signed-out playback =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://www.tiktok.com/foryou" >> "$OUT/probe.log" 2>&1
 sleep 16
@@ -57,30 +71,15 @@ adb exec-out screencap -p > "$OUT/tiktok_post.png"
 adb shell dumpsys media_session 2>/dev/null | head -15 | tee -a "$OUT/probe.log"
 adb shell dumpsys audio | grep -iE 'muted|current' | head -6 | tee -a "$OUT/probe.log"
 
-log "== recording 75s of tiktok =="
-sleep 75
+log "== recording 40s of tiktok =="
+find_and_tap "unmute" || true
+sleep 40
 
 log "== tiktok LIVE signed-out test =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://www.tiktok.com/live" >> "$OUT/probe.log" 2>&1
 sleep 14
 adb exec-out screencap -p > "$OUT/tiktok_live.png"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_tiktok_live.xml" >/dev/null 2>&1
-
-log "== youtube live URL via NourTube2 paste-link player =="
-adb shell am start -n com.nourtube.app.nourtube2/com.nourtube.app.MainActivity --ez com.nourtube.app.update.SKIP_GATE true >> "$OUT/probe.log" 2>&1
-sleep 6
-adb shell input tap 894 2255   # Videos tab
-sleep 4
-adb shell input tap 428 2118   # Paste link
-sleep 3
-adb shell input text "https://www.youtube.com/watch?v=jfKfPfyJRdk"
-sleep 1
-adb shell input keyevent KEYCODE_BACK
-sleep 1
-adb shell input tap 1344 770   # Go
-sleep 15
-adb exec-out screencap -p > "$OUT/ytlive_nourtube.png"
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_ytlive_nourtube.xml" >/dev/null 2>&1
 
 log "== stop recorder, pull files =="
 adb shell am startservice -n $PKG/.RecService -a $PKG.STOP >> "$OUT/probe.log" 2>&1
