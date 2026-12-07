@@ -44,6 +44,12 @@ sleep 3
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell cat /data/data/$PKG/files/status.txt 2>&1 | tee -a "$OUT/probe.log"
 
+log "== cross-app tone test (toneplayer, separate uid) =="
+adb shell am start -n com.nourtube.toneplayer/.MainActivity >> "$OUT/probe.log" 2>&1
+sleep 48
+adb exec-out screencap -p > "$OUT/crossapp_tone.png"
+adb shell dumpsys audio | grep -iE 'stream music|device|muted' | head -6 | tee -a "$OUT/probe.log"
+
 log "== in-app AudioTrack tone (deterministic playback test) =="
 adb shell am startservice -n com.nourtube.avrecorder/.RecService -a com.nourtube.avrecorder.TONE --ei secs 25 >> "$OUT/probe.log" 2>&1
 sleep 27
@@ -97,6 +103,7 @@ adb pull /data/data/$PKG/files/audio.pcm "$OUT/audio.pcm" >/dev/null 2>&1
 cat "$OUT/status.txt" 2>/dev/null | tee -a "$OUT/probe.log"
 
 log "== audio decode + stats (proof of non-silence) =="
+ffmpeg -y -t 60 -i "$OUT/audio.wav" -af astats=measure_overall=Peak_level+RMS_level:measure_perchannel=none -f null - 2>&1 | grep -E "Peak level|RMS level" | sed "s/^/[first60s] /" | tee -a "$OUT/astats.log"
 ffmpeg -y -t 40 -i "$OUT/audio.wav" -af astats=measure_overall=Peak_level+RMS_level:measure_perchannel=none -f null - 2>&1 | grep -E "Peak level|RMS level" | sed "s/^/[first40s] /" | tee -a "$OUT/astats.log"
 if [ -s "$OUT/audio.pcm" ]; then
   ffmpeg -y -f s16le -ar 44100 -ac 2 -i "$OUT/audio.pcm" "$OUT/audio.wav" > "$OUT/ffmpeg.log" 2>&1
