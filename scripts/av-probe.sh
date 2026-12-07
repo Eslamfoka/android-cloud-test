@@ -44,19 +44,25 @@ sleep 3
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell cat /data/data/$PKG/files/status.txt 2>&1 | tee -a "$OUT/probe.log"
 
-log "== controlled tone playback via host HTTP (10.0.2.2) =="
+log "== in-app AudioTrack tone (deterministic playback test) =="
+adb shell am startservice -n com.nourtube.avrecorder/.RecService -a com.nourtube.avrecorder.TONE --ei secs 25 >> "$OUT/probe.log" 2>&1
+sleep 27
+adb shell cat /data/data/com.nourtube.avrecorder/files/status.txt | tee -a "$OUT/probe.log"
+
+log "== controlled tone via Chrome HTML page (host HTTP 10.0.2.2) =="
 mkdir -p /tmp/tone
-ffmpeg -y -f lavfi -i "sine=frequency=440:duration=120" -f lavfi -i "sine=frequency=880:duration=120" -filter_complex "[0:a][1:a]amix=inputs=2[a]" -map "[a]" -b:a 128k /tmp/tone/tone.mp3 >> "$OUT/ffmpeg.log" 2>&1
-( cd /tmp/tone && python3 -m http.server 8765 >/dev/null 2>&1 & ) 
+ffmpeg -y -f lavfi -i "sine=frequency=880:duration=60" -b:a 128k /tmp/tone/tone.mp3 >> "$OUT/ffmpeg.log" 2>&1
+printf '%s' '<!doctype html><html><body style="margin:0"><button id="b" style="width:100vw;height:100vh;font-size:80px" onclick="var a=new Audio('"'"'tone.mp3'"'"');a.play();document.getElementById('"'"'b'"'"').innerText='"'"'PLAYING'"'"'">PLAY</button></body></html>' > /tmp/tone/tone.html
+( cd /tmp/tone && python3 -m http.server 8765 >/dev/null 2>&1 & )
 sleep 2
-adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "http://10.0.2.2:8765/tone.mp3" >> "$OUT/probe.log" 2>&1
-sleep 10
+adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "http://10.0.2.2:8765/tone.html" >> "$OUT/probe.log" 2>&1
+sleep 8
 for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent KEYCODE_VOLUME_UP; done
-adb shell input tap 720 1200   # tap-to-play gesture
-sleep 20
+adb shell input tap 540 960
+sleep 18
 adb exec-out screencap -p > "$OUT/tone_play.png"
-adb shell dumpsys media.player 2>/dev/null | grep -iE 'state|player' | head -8 | tee -a "$OUT/probe.log"
-adb shell dumpsys audio | grep -iE 'muted|current|playback' | head -8 | tee -a "$OUT/probe.log"
+adb shell dumpsys media_session | grep -iE 'package=|state=|active=' | head -12 | tee -a "$OUT/probe.log"
+pkill -f "http.server 8765" || true
 
 log "== tiktok signed-out playback =="
 adb shell am start -a android.intent.action.VIEW -p com.android.chrome -d "https://www.tiktok.com/foryou" >> "$OUT/probe.log" 2>&1
@@ -91,6 +97,7 @@ adb pull /data/data/$PKG/files/audio.pcm "$OUT/audio.pcm" >/dev/null 2>&1
 cat "$OUT/status.txt" 2>/dev/null | tee -a "$OUT/probe.log"
 
 log "== audio decode + stats (proof of non-silence) =="
+ffmpeg -y -t 40 -i "$OUT/audio.wav" -af astats=measure_overall=Peak_level+RMS_level:measure_perchannel=none -f null - 2>&1 | grep -E "Peak level|RMS level" | sed "s/^/[first40s] /" | tee -a "$OUT/astats.log"
 if [ -s "$OUT/audio.pcm" ]; then
   ffmpeg -y -f s16le -ar 44100 -ac 2 -i "$OUT/audio.pcm" "$OUT/audio.wav" > "$OUT/ffmpeg.log" 2>&1
   ffmpeg -i "$OUT/audio.wav" -af astats=metadata=0 -f null - 2> "$OUT/astats.log"

@@ -12,6 +12,9 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
+import android.media.AudioManager;
+import android.media.AudioTrack;
+import android.content.Context;
 import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -48,6 +51,11 @@ public class RecService extends Service {
         if (i != null && ACTION_STOP.equals(i.getAction())) {
             stopAll();
             stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (i != null && "com.nourtube.avrecorder.TONE".equals(i.getAction())) {
+            final int secs = i.getIntExtra("secs", 25);
+            new Thread(new Runnable() { public void run() { playTone(secs); } }).start();
             return START_NOT_STICKY;
         }
         if (i != null && ACTION_START.equals(i.getAction())) {
@@ -171,5 +179,42 @@ public class RecService extends Service {
             w.write((System.currentTimeMillis() - t0) + "ms " + line + "\n");
             w.close();
         } catch (Exception ignored) {}
+    }
+
+    void playTone(int secs) {
+        try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0);
+            int sr = 44100;
+            int buf = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            AudioTrack at = new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(new AudioFormat.Builder()
+                    .setSampleRate(sr).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setBufferSizeInBytes(Math.max(buf, sr * 2))
+                .setTransferMode(AudioTrack.MODE_STREAM).build();
+            at.setVolume(1.0f);
+            at.play();
+            writeStatus("tone playing secs=" + secs);
+            short[] chunk = new short[sr / 2];
+            double phase = 0, step = 2 * Math.PI * 440.0 / sr;
+            long frames = (long) secs * sr, written = 0;
+            while (written < frames) {
+                for (int k = 0; k < chunk.length; k++) {
+                    chunk[k] = (short) (Math.sin(phase) * 28000);
+                    phase += step;
+                }
+                int n = at.write(chunk, 0, chunk.length);
+                if (n <= 0) { writeStatus("tone write err " + n); break; }
+                written += n;
+            }
+            at.stop(); at.release();
+            writeStatus("tone done frames=" + written);
+        } catch (Exception e) {
+            writeStatus("tone err " + e);
+        }
     }
 }
