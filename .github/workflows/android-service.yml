@@ -94,7 +94,7 @@ jobs:
             if [ "${{ inputs.av_probe }}" = "true" ]; then adb install -r avrecorder/toneplayer/build/outputs/apk/debug/toneplayer-debug.apk; fi
             if [ "${{ inputs.av_probe }}" = "true" ]; then adb install -r avrecorder/liveplayer/build/outputs/apk/debug/liveplayer-debug.apk; fi
             bash scripts/run-actions.sh ${{ inputs.package }}
-            if [ "${{ inputs.av_probe }}" = "true" ]; then bash scripts/av-probe.sh; fi
+            if [ "${{ inputs.av_probe }}" = "true" ] && [ -z "${{ inputs.live_url }}" ]; then bash scripts/av-probe.sh; fi
             if [ -n "${{ inputs.live_url }}" ]; then LIVE_URL="${{ inputs.live_url }}" bash scripts/av-live-capture.sh; fi
       - name: Upload results
         if: always()

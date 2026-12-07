@@ -3,6 +3,7 @@
 set -u
 OUT="${OUT_DIR:-av-results}"
 mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
 CAP=/tmp/livecap
 mkdir -p "$CAP"
 LIVE_URL="${LIVE_URL:?missing}"
