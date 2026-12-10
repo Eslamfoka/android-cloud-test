@@ -144,13 +144,19 @@ if ! tap tcontains "NourTube-backup-"; then
   shot 10c_picker_downloads
   tap tcontains "NourTube-backup-" || fail "backup zip not found in picker"
 fi
-for i in 1 2 3; do
+for i in 1 2 3 4 5; do
   sleep 4
   if has exact "RECENT FILES"; then
-    echo "picker still open after tap $i, retrying"
-    tap tcontains "NourTube-backup-" || true
+    echo "picker still open after attempt $i, escalating"
+    case $i in
+      1) tap tcontains "NourTube-backup-" || true ;;
+      2) adb shell input tap 205 815 ;;  # row's left icon
+      3) adb shell input keyevent 20; sleep 1; adb shell input keyevent 23 ;;  # dpad down + center
+      4) adb shell input keyevent 23 ;;  # dpad center again
+      5) tap tcontains "NourTube-backup-" || true ;;
+    esac
   else
-    echo "picker closed after tap $i"
+    echo "picker closed after attempt $i"
     break
   fi
 done
