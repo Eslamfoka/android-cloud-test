@@ -11,6 +11,8 @@ for n in doc.iter('node'):
         ok = (text == target or desc == target)
     elif mode == 'contains':
         ok = (target in text or target in desc)
+    elif mode == 'tcontains':
+        ok = (target in text)
     elif mode == 'class':
         ok = ((n.get('class') or '').endswith(target))
     if ok:
@@ -18,9 +20,12 @@ for n in doc.iter('node'):
         x1, y1, x2, y2 = map(int, m[:4])
         if x2 <= x1 or y2 <= y1:
             continue  # zero-area semantic node, not tappable
-        hits.append(((x1 + x2) // 2, (y1 + y2) // 2, n.get('clickable') == 'true'))
+        hits.append(((x1 + x2) // 2, (y1 + y2) // 2, n.get('clickable') == 'true', (x2 - x1) * (y2 - y1)))
 if hits:
-    hits.sort(key=lambda h: not h[2])  # prefer clickable nodes
+    if mode == 'tcontains':
+        hits.sort(key=lambda h: -h[3])  # largest area first: the row text, not a side icon
+    else:
+        hits.sort(key=lambda h: not h[2])  # prefer clickable nodes
     print(f"{hits[0][0]} {hits[0][1]}")
     sys.exit(0)
 sys.exit(1)

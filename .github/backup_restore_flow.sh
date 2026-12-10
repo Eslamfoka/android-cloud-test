@@ -134,7 +134,7 @@ expand_sheet "Restore from backup"
 tap exact "Restore from backup" || fail "restore row RC"
 sleep 6
 shot 10_picker
-if ! tap contains "NourTube-backup-"; then
+if ! tap tcontains "NourTube-backup-"; then
   echo "not in Recent, trying Downloads root"
   tap exact "Show roots" || tap contains "Show roots" || true
   sleep 3
@@ -142,7 +142,7 @@ if ! tap contains "NourTube-backup-"; then
   tap exact "Downloads" || true
   sleep 3
   shot 10c_picker_downloads
-  tap contains "NourTube-backup-" || fail "backup zip not found in picker"
+  tap tcontains "NourTube-backup-" || fail "backup zip not found in picker"
 fi
 sleep 10
 shot 11_after_restore
