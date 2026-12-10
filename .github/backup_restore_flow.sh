@@ -9,11 +9,27 @@ tap() { dump && coords=$(python3 tap_local.py "$1" "$2") && echo "TAP $1 $2 -> $
 has() { dump && python3 tap_local.py "$1" "$2" >/dev/null; }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 fail() { echo "TEST-FAIL: $1"; exit 1; }
+launch_app() {
+  adb shell am force-stop com.android.chrome
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+  sleep 12
+  adb shell am force-stop com.android.chrome
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+}
 pass_intro() {
   if has exact "Get started"; then tap exact "Get started"; sleep 6; fi
   if has exact "Skip"; then tap exact "Skip"; sleep 8; fi
 }
+back_home() {
+  for i in 1 2 3 4 5; do
+    if has exact "Nour"; then return 0; fi
+    adb shell input keyevent KEYCODE_BACK
+    sleep 2
+  done
+  has exact "Nour"
+}
 tap_avatar() {
+  if tap exact "G"; then return 0; fi
   if tap exact "N"; then return 0; fi
   dump || return 1
   coords=$(python3 - <<'PY'
@@ -35,13 +51,6 @@ PY
 }
 
 adb wait-for-device
-launch_app() {
-  adb shell am force-stop com.android.chrome
-  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-  sleep 12
-  adb shell am force-stop com.android.chrome
-  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-}
 
 echo "=== 1. install real build-1080 (arm64, ARM-translated) ==="
 adb install app1080.apk || fail "1080 install"
@@ -59,20 +68,18 @@ tap exact "Search" || fail "search icon 1080"
 sleep 4
 tap class EditText || echo "no EditText node, typing anyway"
 adb shell input text "$Q"
-sleep 1
+sleep 2
+shot 03a_1080_typed
+has contains "$Q" || fail "query was not typed into the search field"
 adb shell input keyevent 66
-sleep 10
+sleep 12
 shot 03_1080_after_submit
-adb shell input keyevent KEYCODE_BACK
-sleep 2
-adb shell input keyevent KEYCODE_BACK
-sleep 2
+back_home || fail "could not get back home after submit"
 tap exact "Search" || fail "reopen search 1080"
 sleep 4
 shot 04_1080_recent_row
 has contains "$Q" || fail "search was not recorded in 1080 history"
-adb shell input keyevent KEYCODE_BACK
-sleep 2
+back_home || fail "back home after history check"
 
 echo "=== 3. Backup my data on 1080 ==="
 tap_avatar || fail "open account sheet 1080"
@@ -108,8 +115,7 @@ tap exact "Search" || fail "search icon RC"
 sleep 4
 shot 08_rc_search_before_restore
 if has contains "$Q"; then fail "RC fresh install already had the 1080 query (test invalid)"; else echo "OK: fresh RC has no history"; fi
-adb shell input keyevent KEYCODE_BACK
-sleep 2
+back_home || fail "back home on RC"
 
 echo "=== 6. Restore from backup on RC ==="
 tap_avatar || fail "open account sheet RC"
