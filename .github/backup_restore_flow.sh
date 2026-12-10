@@ -5,8 +5,8 @@ Q=zzbackup42
 mkdir -p shots
 
 dump() { for i in 1 2 3 4; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
-tap() { dump && coords=$(python3 tap_local.py "$1" "$2") && echo "TAP $1 $2 -> $coords" && adb shell input tap $coords && sleep 2; }
-has() { dump && python3 tap_local.py "$1" "$2" >/dev/null; }
+tap() { dump && coords=$(python3 .github/tap_local.py "$1" "$2") && echo "TAP $1 $2 -> $coords" && adb shell input tap $coords && sleep 2; }
+has() { dump && python3 .github/tap_local.py "$1" "$2" >/dev/null; }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 fail() { echo "TEST-FAIL: $1"; exit 1; }
 launch_app() {
