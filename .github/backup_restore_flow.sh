@@ -4,7 +4,7 @@ PKG=com.nourtube.app.nourtube2
 Q=zzbackup42
 mkdir -p shots
 
-dump() { for i in 1 2 3 4; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+dump() { for _d in 1 2 3 4; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
 tap() { dump && coords=$(python3 .github/tap_local.py "$1" "$2") && echo "TAP $1 $2 -> $coords" && adb shell input tap $coords && sleep 2; }
 has() { dump && python3 .github/tap_local.py "$1" "$2" >/dev/null; }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
@@ -21,7 +21,7 @@ pass_intro() {
   if has exact "Skip"; then tap exact "Skip"; sleep 8; fi
 }
 back_home() {
-  for i in 1 2 3 4 5; do
+  for attempt in 1 2 3 4 5; do
     if has exact "Nour"; then return 0; fi
     adb shell input keyevent KEYCODE_BACK
     sleep 2
@@ -29,7 +29,7 @@ back_home() {
   has exact "Nour"
 }
 expand_sheet() {
-  for i in 1 2 3; do
+  for _e in 1 2 3; do
     if has exact "$1"; then return 0; fi
     adb shell input swipe 720 1700 720 700
     sleep 2
@@ -144,11 +144,11 @@ if ! tap tcontains "NourTube-backup-"; then
   shot 10c_picker_downloads
   tap tcontains "NourTube-backup-" || fail "backup zip not found in picker"
 fi
-for i in 1 2 3 4 5; do
+for attempt in 1 2 3 4 5; do
   sleep 4
   if has exact "RECENT FILES"; then
-    echo "picker still open after attempt $i, escalating"
-    case $i in
+    echo "picker still open after attempt $attempt, escalating"
+    case $attempt in
       1) tap tcontains "NourTube-backup-" || true ;;
       2) adb shell input tap 205 815 ;;  # row's left icon
       3) adb shell input keyevent 20; sleep 1; adb shell input keyevent 23 ;;  # dpad down + center
@@ -156,7 +156,7 @@ for i in 1 2 3 4 5; do
       5) tap tcontains "NourTube-backup-" || true ;;
     esac
   else
-    echo "picker closed after attempt $i"
+    echo "picker closed after attempt $attempt"
     break
   fi
 done
