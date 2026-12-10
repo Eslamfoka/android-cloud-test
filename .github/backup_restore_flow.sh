@@ -144,8 +144,20 @@ if ! tap tcontains "NourTube-backup-"; then
   shot 10c_picker_downloads
   tap tcontains "NourTube-backup-" || fail "backup zip not found in picker"
 fi
-sleep 10
+for i in 1 2 3; do
+  sleep 4
+  if has exact "RECENT FILES"; then
+    echo "picker still open after tap $i, retrying"
+    tap tcontains "NourTube-backup-" || true
+  else
+    echo "picker closed after tap $i"
+    break
+  fi
+done
+if has exact "RECENT FILES"; then fail "picker would not confirm the file pick"; fi
+sleep 8
 shot 11_after_restore
+if has contains "Restored"; then echo "OK: restore snackbar visible"; else echo "WARN: restore snackbar not captured"; fi
 launch_app
 sleep 15
 pass_intro
