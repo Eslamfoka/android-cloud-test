@@ -28,6 +28,14 @@ back_home() {
   done
   has exact "Nour"
 }
+expand_sheet() {
+  for i in 1 2 3; do
+    if has exact "$1"; then return 0; fi
+    adb shell input swipe 720 1700 720 700
+    sleep 2
+  done
+  has exact "$1"
+}
 tap_avatar() {
   if tap exact "G"; then return 0; fi
   if tap exact "N"; then return 0; fi
@@ -85,6 +93,7 @@ echo "=== 3. Backup my data on 1080 ==="
 tap_avatar || fail "open account sheet 1080"
 sleep 3
 shot 05_1080_sheet
+expand_sheet "Backup my data"
 tap exact "Backup my data" || fail "backup row 1080"
 sleep 10
 shot 06_1080_backup_snackbar
@@ -121,6 +130,7 @@ echo "=== 6. Restore from backup on RC ==="
 tap_avatar || fail "open account sheet RC"
 sleep 3
 shot 09_rc_sheet
+expand_sheet "Restore from backup"
 tap exact "Restore from backup" || fail "restore row RC"
 sleep 6
 shot 10_picker
