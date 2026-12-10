@@ -35,14 +35,21 @@ PY
 }
 
 adb wait-for-device
+launch_app() {
+  adb shell am force-stop com.android.chrome
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+  sleep 12
+  adb shell am force-stop com.android.chrome
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+}
 
 echo "=== 1. install real build-1080 (arm64, ARM-translated) ==="
 adb install app1080.apk || fail "1080 install"
 adb shell pm list packages | grep -i nourtube
 adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
 
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-sleep 30
+launch_app
+sleep 20
 shot 01_1080_welcome
 pass_intro
 shot 02_1080_home
@@ -93,8 +100,8 @@ echo "=== 5. install RC, prove fresh state ==="
 adb install rc.apk || fail "RC install"
 adb shell pm list packages | grep -i nourtube
 adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-sleep 25
+launch_app
+sleep 15
 shot 07_rc_fresh
 pass_intro
 tap exact "Search" || fail "search icon RC"
@@ -123,8 +130,8 @@ if ! tap contains "NourTube-backup-"; then
 fi
 sleep 10
 shot 11_after_restore
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-sleep 25
+launch_app
+sleep 15
 pass_intro
 shot 12_rc_home_after_restore
 
