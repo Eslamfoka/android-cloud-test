@@ -96,3 +96,7 @@ Side project: CSC English View lives on branch csc-english-overlay (repo creatio
 
 ## Update (16:15): CSC English View moved to its own repo
 The CSC overlay now has its own repository: Eslamfoka/csc-english-overlay (a token was provided for it). This repo (android-cloud-test) keeps only the emulator tooling. The overlay's CI (build-apk + emulator-test, which reuses scripts/run-actions.sh from here) runs there per push. Current overlay version: v0.12 in progress (tile regression fix, section headings, digit-run translation, color/weight sampling from screen pixels, honest AI-model status).
+
+
+## 2026-12-12: emulator run attempt blocked on token permissions (Muse)
+Tried to run NourTube2 build-1080 + F-Droid + CSC KW on the emulator. Current agent token: Contents write works (this commit), but workflow_dispatch returns 403 (Actions is read-only) and creating `.github/workflows/emulator-request.yml` returns 403 (no Workflows permission). Prepared `emulator-requests/request.json` (request_id muse-20261212) with the three apps and action scripts. To unblock, either grant the token Actions: Read and write (then dispatch android-service.yml per app), or Workflows: Read and write (then add the push-triggered emulator-request.yml that runs request.json). No app repo was modified; nothing published.
