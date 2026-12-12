@@ -1,4 +1,24 @@
 {
  "request_id": "muse-20261212",
- "apps": []
+ "note": "Ready to run once emulator-request.yml exists or Actions write is granted. Apps: NourTube2 build-1080, F-Droid, CSC KW.",
+ "apps": [
+  {
+   "name": "nourtube2",
+   "apk_url": "https://github.com/Eslamfoka/NourTube2-apk/releases/download/build-1080/NourTubeV1-Personal-arm64-v8a.apk",
+   "package": "com.nourtube.app.nourtube2",
+   "actions": "launch; wait 15; shot home; shell am force-stop com.android.chrome; launch; wait 10; shot relaunched; ui relaunched; swipe 720 1800 720 700; wait 4; shot after-swipe"
+  },
+  {
+   "name": "fdroid",
+   "apk_url": "https://f-droid.org/F-Droid.apk",
+   "package": "org.fdroid.fdroid",
+   "actions": "launch; wait 15; shot home; ui home; swipe 720 1800 720 700; wait 4; shot after-swipe"
+  },
+  {
+   "name": "csc-kw",
+   "apk_url": "https://d.apkpure.net/b/APK/kw.gov.csc.diwani?version=latest",
+   "package": "kw.gov.csc.diwani",
+   "actions": "launch; wait 20; shot home; ui home"
+  }
+ ]
 }
